@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TicTacToe 8x8 · Score haut · Chat bas · Board centré</title>
+
+<style>
+/* Reset / base */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: #111;
+  color: white;
+  font-family: Arial, sans-serif;
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  overflow-x: hidden;
+  padding: 0 10px;
+}
+
+/* ===== SCORE BOARD FIXÉ EN HAUT ===== */
+#scoreBoard {
+  width: 100%;
+  max-width: 600px;
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+  margin: 20px auto 10px auto;
+  padding: 0 10px;
+  flex-shrink: 0;
+}
+
+.scoreCard {
+  background: #333;
+  padding: 12px 20px;
+  border-radius: 12px;
+  flex: 1;
+  text-align: center;
+  border: 2px solid #444;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+}
+
+.scoreCard.X {
+  border-color: #ff4444;
+}
+
+.scoreCard.O {
+  border-color: #4444ff;
+}
+
+.playerLabel {
+  font-size: 14px;
+  color: #aaa;
+  margin-right: 5px;
+}
+
+.playerName {
+  font-size: 16px;
+  font-weight: bold;
+  color: white;
+}
+
+.scoreValue {
+  font-size: 22px;
+  font-weight: bold;
+  color: orange;
+  background: #222;
+  padding: 2px 10px;
+  border-radius: 30px;
+  min-width: 50px;
+}
+
+/* ===== PLATEAU CENTRÉ AVEC ESPACE ===== */
+#board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+  max-width: 500px;
+  width: 100%;
+  margin: 20px auto;
+  background: #222;
+  padding: 10px;
+  border-radius: 16px;
+  box-shadow: 0 10px 20px rgba(0,0,0,0.7);
+  flex-shrink: 0;
+}
+
+.cell {
+  aspect-ratio: 1 / 1;
+  background: #2a2a2a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: min(5vw, 32px);
+  font-weight: bold;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: background 0.1s;
+}
+
+.cell:hover {
+  background: #3a3a3a;
+}
+
+.cell.win {
+  background: #c44 !important;
+  color: white;
+  box-shadow: 0 0 10px #f44;
+}
+
+/* ===== STATUS / MESSAGE ===== */
+#status {
+  margin: 5px 0 15px 0;
+  font-size: 18px;
+  min-height: 30px;
+  font-weight: bold;
+  color: orange;
+  text-align: center;
+}
+
+/* ===== CHAT TOUT EN BAS ===== */
+.chat-container {
+  width: 100%;
+  max-width: 500px;
+  margin: 10px auto 20px auto;
+  background: #1a1a1a;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid #333;
+  box-shadow: 0 -2px 10px rgba(0,0,0,0.6);
+  flex-shrink: 0;
+}
+
+.chat-status {
+  font-size: 14px;
+  color: #aaa;
+  padding: 8px 12px;
+  background: #222;
+  border-bottom: 1px solid #333;
+}
+
+.chat-messages {
+  height: 130px;
+  overflow-y: auto;
+  padding: 12px;
+  background: #1e1e1e;
+  text-align: left;
+  font-size: 14px;
+}
+
+.message-item {
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  background: #2a2a2a;
+  border-radius: 20px;
+  word-wrap: break-word;
+  border-left: 3px solid orange;
+}
+
+.message-sender {
+  color: orange;
+  font-weight: bold;
+  margin-right: 8px;
+}
+
+.message-text {
+  color: #eee;
+}
+
+.chat-input-area {
+  display: flex;
+  padding: 10px;
+  background: #222;
+  border-top: 1px solid #333;
+}
+
+.chat-input-area input {
+  flex: 1;
+  padding: 10px 14px;
+  background: #333;
+  border: none;
+  color: white;
+  border-radius: 30px 0 0 30px;
+  outline: none;
+  font-size: 14px;
+}
+
+.chat-input-area button {
+  margin: 0;
+  padding: 10px 20px;
+  background: orange;
+  border: none;
+  border-radius: 0 30px 30px 0;
+  cursor: pointer;
+  font-weight: bold;
+  color: #111;
+}
+
+.chat-input-area button:hover {
+  background: #ffaa00;
+}
+
+/* ===== BOUTONS MENU / SIDEBAR ===== */
+#menu {
+  margin: 10px 0;
+}
+
+button {
+  padding: 10px 20px;
+  margin: 5px;
+  background: orange;
+  border: none;
+  border-radius: 40px;
+  cursor: pointer;
+  font-weight: bold;
+  color: #111;
+  transition: 0.2s;
+}
+
+button:hover {
+  background: #ffaa00;
+  transform: scale(1.02);
+}
+
+.statusDot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+
+.statusFree {
+  background: lime;
+}
+
+.statusBusy {
+  background: red;
+}
+
+/* Sidebar */
+#sidebarToggle {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  width: 50px;
+  height: 50px;
+  background: orange;
+  border: none;
+  border-radius: 50%;
+  font-size: 24px;
+  cursor: pointer;
+  z-index: 1001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.7);
+}
+
+#sidebar {
+  position: fixed;
+  top: 0;
+  right: -400px;
+  width: 350px;
+  height: 100%;
+  background: #1a1a1a;
+  box-shadow: -5px 0 15px rgba(0,0,0,0.7);
+  transition: right 0.3s ease-in-out;
+  z-index: 1000;
+  overflow-y: auto;
+  padding: 20px;
+  border-left: 2px solid #333;
+}
+
+#sidebar.open {
+  right: 0;
+}
+
+#sidebar h3 {
+  color: orange;
+  margin-top: 40px;
+}
+
+#playersList {
+  margin-top: 20px;
+}
+
+.playerItem {
+  padding: 12px;
+  margin: 8px 0;
+  background: #222;
+  border-radius: 30px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#onlineCount {
+  position: fixed;
+  top: 30px;
+  right: 80px;
+  background: #333;
+  padding: 6px 15px;
+  border-radius: 30px;
+  font-size: 14px;
+  border: 1px solid #444;
+  z-index: 1002;
+}
+
+#sidebarOverlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.5);
+  z-index: 999;
+}
+
+#sidebarOverlay.show {
+  display: block;
+}
+
+.reward {
+  background: gold;
+  color: #111;
+  padding: 8px 20px;
+  border-radius: 40px;
+  position: fixed;
+  top: 120px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  font-weight: bold;
+  animation: fadeOut 2s forwards;
+}
+
+@keyframes fadeOut {
+  0% { opacity: 1; transform: translateX(-50%) translateY(0); }
+  70% { opacity: 1; transform: translateX(-50%) translateY(-20px); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-40px); }
+}
+
+/* Login modal */
+#loginModal {
+  position: fixed;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0,0,0,0.95);
+  display: flex;
+ align-items: center; justify-content: center;
+  z-index: 2000;
+}
+
+#rematchBtn {
+  display: none;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  #scoreBoard {
+    gap: 10px;
+  }
+  .scoreCard {
+    padding: 8px 12px;
+  }
+  .playerName {
+    font-size: 14px;
+  }
+  .scoreValue {
+    font-size: 18px;
+    min-width: 40px;
+  }
+  #board {
+    max-width: 95%;
+  }
+  .chat-container {
+    max-width: 95%;
+  }
+  #sidebar {
+    width: 100%;
+    right: -100%;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- Sidebar Toggle Button -->
+<button id="sidebarToggle" onclick="toggleSidebar()">👥</button>
+<div id="onlineCount"></div>
+
+<!-- Sidebar -->
+<div id="sidebar">
+  <h3>👥 Joueurs en ligne</h3>
+  <div id="menu">
+    <button onclick="startOffline()">🏠 Offline</button>
+    <button onclick="startOnline()">🌐 Online</button>
+  </div>
+  <div id="playersList"></div>
+</div>
+<div id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- SCORE EN HAUT -->
+<div id="scoreBoard">
+  <div class="scoreCard X" id="player1Card">
+    <span class="playerLabel">J1</span>
+    <span class="playerName" id="player1Name">-</span>
+    <span class="scoreValue" id="score1">0</span>
+  </div>
+  <div class="scoreCard O" id="player2Card">
+    <span class="playerLabel">J2</span>
+    <span class="playerName" id="player2Name">-</span>
+    <span class="scoreValue" id="score2">0</span>
+  </div>
+</div>
+
+<!-- PLATEAU CENTRÉ -->
+<div id="board"></div>
+
+<!-- STATUS (juste sous le plateau) -->
+<div id="status"></div>
+
+<!-- CHAT EN BAS -->
+<div class="chat-container" id="chatBox" style="display: none;">
+  <div class="chat-status" id="chatStatus">💬 Chat de la salle</div>
+  <div class="chat-messages" id="chatMessages"></div>
+  <div class="chat-input-area">
+    <input type="text" id="chatInput" placeholder="Votre message..." maxlength="100">
+    <button id="sendChatBtn" onclick="sendChatMessage()">Envoyer</button>
+  </div>
+</div>
+
+<!-- Bouton rematch caché (reset auto) -->
+<button id="rematchBtn" style="display:none;">🔄 Rematch</button>
+
+<!-- MODAL LOGIN -->
+<div id="loginModal">
+  <div style="background:#222;padding:30px;border-radius:20px;width:300px;">
+    <h2>👤 Entrer votre nom</h2>
+    <input id="nameInput" type="text" placeholder="Votre nom"
+      style="width:100%;padding:12px;margin-bottom:15px;background:#333;color:white;border:none;border-radius:30px;">
+    <button onclick="saveName()" style="width:100%;">Connexion</button>
+  </div>
+</div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script src="config.js"></script>
+
+<script>
+/******** GAME CONFIG ********/
+const size = 8;
+const winLength = 5;
+
+let board = [];
+let currentPlayer = "X";
+let gameMode = "";
+let roomId = null;
+let playerSymbol = null;
+let gameOver = false;
+
+let player1Score = 0;
+let player2Score = 0;
+let player1Name = "J1";
+let player2Name = "J2";
+
+let resetTimer = null;
+
+const myId = "player_" + Math.random().toString(36).substr(2,9);
+const playersRef = db.ref("players");
+const requestsRef = db.ref("requests");
+
+let myName = localStorage.getItem("playerName") || null;
+
+const boardElement = document.getElementById("board");
+const statusElement = document.getElementById("status");
+
+// Chat elements
+const chatBox = document.getElementById("chatBox");
+const chatMessages = document.getElementById("chatMessages");
+const chatInput = document.getElementById("chatInput");
+let chatListener = null;
+
+/******** SIDEBAR ********/
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('show');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('show');
+}
+
+/******** SCORE ********/
+function updateScoreDisplay() {
+  document.getElementById('score1').textContent = player1Score;
+  document.getElementById('score2').textContent = player2Score;
+  document.getElementById('player1Name').textContent = player1Name;
+  document.getElementById('player2Name').textContent = player2Name;
+  document.getElementById('player1Card').className = 'scoreCard ' + (currentPlayer === 'X' ? 'X' : '');
+  document.getElementById('player2Card').className = 'scoreCard ' + (currentPlayer === 'O' ? 'O' : '');
+}
+
+function addReward(winner, winnerName) {
+  if(gameMode === "offline") {
+    if(winner === "X") { player1Score += 10; showReward("🏆 " + player1Name + " +10 points !"); }
+    else { player2Score += 10; showReward("🏆 " + player2Name + " +10 points !"); }
+  } else {
+    if(winner === "X") { player1Score += 10; showReward("🏆 " + player1Name + " +10 points !"); }
+    else { player2Score += 10; showReward("🏆 " + player2Name + " +10 points !"); }
+  }
+  updateScoreDisplay();
+}
+function showReward(m) { const d = document.createElement('div'); d.className='reward'; d.textContent=m; document.body.appendChild(d); setTimeout(()=>d.remove(),2000); }
+
+/******** LOGIN ********/
+function saveName() {
+  const name = document.getElementById("nameInput").value.trim();
+  if(name.length<2) return alert("Nom trop court");
+  localStorage.setItem("playerName", name);
+  myName = name;
+  document.getElementById("loginModal").style.display = "none";
+  registerPlayer();
+  player1Name = myName; updateScoreDisplay();
+}
+function registerPlayer() {
+  playersRef.child(myId).set({ name: myName, status: "online", room: null });
+  playersRef.child(myId).onDisconnect().remove();
+  listenPlayers();
+}
+
+/******** BOARD ********/
+function createBoard() {
+  boardElement.innerHTML = "";
+  board = [];
+  gameOver = false;
+  if(resetTimer) clearTimeout(resetTimer);
+  for(let r=0; r<size; r++) {
+    board[r] = [];
+    for(let c=0; c<size; c++) {
+      board[r][c] = "";
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      cell.dataset.row = r;
+      cell.dataset.col = c;
+      cell.onclick = handleClick;
+      boardElement.appendChild(cell);
+    }
+  }
+}
+
+/******** CHAT ********/
+function setupChat(roomId) {
+  chatBox.style.display = "block";
+  if (chatListener) db.ref("rooms/"+roomId+"/chat").off("value", chatListener);
+  chatListener = db.ref("rooms/"+roomId+"/chat").on("value", (snap) => {
+    const messages = snap.val();
+    chatMessages.innerHTML = "";
+    if (!messages) return;
+    const sorted = Object.values(messages).sort((a,b) => a.timestamp - b.timestamp);
+    sorted.forEach(msg => {
+      const msgDiv = document.createElement("div");
+      msgDiv.className = "message-item";
+      msgDiv.innerHTML = `<span class="message-sender">${msg.sender}:</span><span class="message-text">${msg.text}</span>`;
+      chatMessages.appendChild(msgDiv);
+    });
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  });
+}
+function sendChatMessage() {
+  if (!roomId || gameMode !== "online") { alert("Pas en mode online"); return; }
+  const text = chatInput.value.trim();
+  if (text === "") return;
+  db.ref("rooms/"+roomId+"/chat").push({ sender: myName, text: text, timestamp: Date.now() });
+  chatInput.value = "";
+}
+
+/******** OFFLINE ********/
+function startOffline() {
+  gameMode = "offline";
+  document.getElementById("menu").style.display = "none";
+  chatBox.style.display = "none";
+  player1Score = 0; player2Score = 0;
+  player1Name = "Joueur 1 (X)"; player2Name = "Joueur 2 (O)";
+  createBoard();
+  updateScoreDisplay();
+  statusElement.textContent = "Mode Offline - Tour X";
+}
+
+/******** ONLINE ********/
+function startOnline() {
+  gameMode = "online";
+  document.getElementById("menu").style.display = "none";
+  roomId = prompt("🏠 ID salle:", "salle_" + Date.now());
+  if(!roomId) { document.getElementById("menu").style.display="block"; return; }
+  const roomRef = db.ref("rooms/" + roomId);
+  roomRef.once("value").then(snap => {
+    let data = snap.val();
+    if(!data) {
+      const emptyBoard = Array(size).fill().map(()=>Array(size).fill(""));
+      playerSymbol = "X";
+      roomRef.set({ board: emptyBoard, turn:"X", players:{ [myId]:{ symbol:"X", name:myName, score:0 } }, winner:null });
+      player1Name = myName + " (X)"; player2Name = "En attente...";
+      player1Score = 0; player2Score = 0;
+      statusElement.textContent = "Vous êtes X - En attente joueur 2";
+    } else {
+      if(Object.keys(data.players||{}).length>=2) { alert("Salle pleine !"); document.getElementById("menu").style.display="block"; return; }
+      const existing = Object.keys(data.players)[0];
+      const existingPlayer = data.players[existing];
+      playerSymbol = existingPlayer.symbol === "X" ? "O" : "X";
+      if(playerSymbol === "X") {
+        player1Name = myName + " (X)"; player2Name = existingPlayer.name + " (O)";
+        player1Score = 0; player2Score = existingPlayer.score || 0;
+      } else {
+        player1Name = existingPlayer.name + " (X)"; player2Name = myName + " (O)";
+        player1Score = existingPlayer.score || 0; player2Score = 0;
+      }
+      roomRef.child("players/" + myId).set({ symbol: playerSymbol, name: myName, score:0 });
+      statusElement.textContent = "Vous êtes "+playerSymbol;
+    }
+    playersRef.child(myId).update({ status:"playing", room:roomId });
+    roomRef.child("players/" + myId).onDisconnect().remove();
+    createBoard();
+    updateScoreDisplay();
+    listenRoom();
+    setupChat(roomId);
+  });
+}
+
+function listenRoom() {
+  db.ref("rooms/"+roomId).on("value", snap => {
+    const data = snap.val();
+    if(!data) return;
+    board = data.board || [];
+    currentPlayer = data.turn;
+    updateBoardUI();
+
+    if(data.players) {
+      const pIds = Object.keys(data.players);
+      if(pIds.length>=1) { const p1=data.players[pIds[0]]; player1Name = p1.name+" ("+p1.symbol+")"; player1Score = p1.score||0; }
+      if(pIds.length>=2) { const p2=data.players[pIds[1]]; player2Name = p2.name+" ("+p2.symbol+")"; player2Score = p2.score||0; }
+      updateScoreDisplay();
+    }
+
+    if(data.winner && !gameOver) {
+      const winnerSym = data.winner;
+      let winnerName = "";
+      if(data.players) {
+        const wid = Object.keys(data.players).find(id=>data.players[id].symbol===winnerSym);
+        if(wid) winnerName = data.players[wid].name;
+      }
+      statusElement.innerHTML = `<span style='color:red;font-size:1.4rem;'>🏆 ${winnerName||winnerSym} GAGNE !! BRAVO 🏆</span>`;
+      if(data.winCells) highlightWin(data.winCells);
+      gameOver = true;
+      disableBoard();
+      if(winnerName) {
+        addReward(winnerSym, winnerName);
+        const wid = Object.keys(data.players).find(id=>data.players[id].symbol===winnerSym);
+        if(wid) db.ref("rooms/"+roomId+"/players/"+wid+"/score").set((data.players[wid].score||0)+10);
+      }
+      if(resetTimer) clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        if(roomId) {
+          db.ref("rooms/"+roomId).update({ board:Array(size).fill().map(()=>Array(size).fill("")), winner:null, winCells:null, turn:"X" });
+          document.querySelectorAll(".cell").forEach(c=>c.classList.remove("win"));
+        }
+      }, 5000);
+      return;
+    }
+
+    if(!data.winner) {
+      gameOver = false;
+      document.querySelectorAll(".cell").forEach(c=>{ c.onclick=handleClick; c.style.cursor="pointer"; c.classList.remove("win"); });
+    }
+
+    if(Object.keys(data.players||{}).length<2) statusElement.textContent = "⏳ En attente joueur 2...";
+    else if(!data.winner) statusElement.textContent = "Tour: " + currentPlayer;
+  });
+}
+
+/******** PLAYERS LIST ********/
+function listenPlayers() {
+  playersRef.on("value", snap => {
+    const data = snap.val();
+    const list = document.getElementById("playersList");
+    list.innerHTML = "";
+    if(!data) return;
+    document.getElementById("onlineCount").textContent = "👥 " + Object.keys(data).length;
+    Object.keys(data).forEach(id => {
+      if(id === myId) return;
+      const p = data[id];
+      const div = document.createElement("div"); div.className = "playerItem";
+      const dot = document.createElement("span"); dot.className = "statusDot " + (p.room?"statusBusy":"statusFree");
+      const nameSpan = document.createElement("span"); nameSpan.textContent = p.name;
+      const btn = document.createElement("button"); btn.textContent = "🎮 Jouer"; btn.disabled = !!p.room;
+      btn.onclick = (e) => { e.stopPropagation(); sendRequest(id); };
+      div.appendChild(dot); div.appendChild(nameSpan); div.appendChild(btn);
+      list.appendChild(div);
+    });
+  });
+}
+
+/******** REQUESTS ********/
+function sendRequest(targetId) {
+  const newRoom = "room_"+Date.now();
+  requestsRef.child(targetId).set({ from:myId, name:myName, roomId:newRoom });
+  const checkRoom = setInterval(() => {
+    db.ref("rooms/"+newRoom).once("value", snap => {
+      if(snap.exists()) {
+        clearInterval(checkRoom);
+        roomId = newRoom; gameMode = "online";
+        const data = snap.val();
+        playerSymbol = data.players[myId].symbol;
+        if(playerSymbol === "X") { player1Name = myName + " (X)"; player2Name = "Joueur 2 (O)"; }
+        else { player1Name = "Joueur 1 (X)"; player2Name = myName + " (O)"; }
+        document.getElementById("menu").style.display = "none";
+        createBoard(); updateScoreDisplay(); listenRoom(); setupChat(newRoom);
+        closeSidebar();
+      }
+    });
+  }, 500);
+  alert("✅ Demande envoyée à " + targetId);
+}
+
+requestsRef.child(myId).on("value", snap => {
+  const data = snap.val();
+  if(!data) return;
+  if(confirm("🎮 " + data.name + " veut jouer avec vous. Accepter ?")) startRoom(data.roomId, data.from, data.name);
+  requestsRef.child(myId).remove();
+});
+
+function startRoom(room, opponentId, opponentName) {
+  roomId = room; gameMode = "online";
+  document.getElementById("menu").style.display = "none";
+  const emptyBoard = Array(size).fill().map(()=>Array(size).fill(""));
+  const playersObj = {};
+  if(myId < opponentId) {
+    playersObj[myId] = {symbol:"X", name:myName, score:0};
+    playersObj[opponentId] = {symbol:"O", name:opponentName, score:0};
+    playerSymbol = "X";
+    player1Name = myName + " (X)"; player2Name = opponentName + " (O)";
+  } else {
+    playersObj[myId] = {symbol:"O", name:myName, score:0};
+    playersObj[opponentId] = {symbol:"X", name:opponentName, score:0};
+    playerSymbol = "O";
+    player1Name = opponentName + " (X)"; player2Name = myName + " (O)";
+  }
+  player1Score = 0; player2Score = 0;
+  db.ref("rooms/"+roomId).set({ board:emptyBoard, turn:"X", players:playersObj, winner:null }).then(()=>{
+    playersRef.child(myId).update({status:"playing",room:roomId});
+    playersRef.child(opponentId).update({status:"playing",room:roomId});
+    createBoard(); updateScoreDisplay(); listenRoom(); setupChat(roomId);
+    closeSidebar();
+  });
+}
+
+/******** GAMEPLAY ********/
+function handleClick(e) {
+  if(gameOver) return;
+  const r = e.target.dataset.row, c = e.target.dataset.col;
+  if(board[r][c] !== "") return;
+
+  if(gameMode === "online") {
+    if(currentPlayer !== playerSymbol) return;
+    const winCells = checkWinner(r,c);
+    const updates = { [`board/${r}/${c}`]: currentPlayer };
+    if(winCells) { updates["winner"] = currentPlayer; updates["winCells"] = winCells; }
+    else updates["turn"] = currentPlayer === "X" ? "O" : "X";
+    db.ref("rooms/"+roomId).update(updates);
+  }
+
+  if(gameMode === "offline") {
+    board[r][c] = currentPlayer;
+    e.target.textContent = currentPlayer;
+    const winCells = checkWinner(r,c);
+    if(winCells) {
+      highlightWin(winCells);
+      const winnerDisplay = (currentPlayer === "X") ? player1Name : player2Name;
+      statusElement.innerHTML = `<span style='color:red;font-size:1.4rem;'>🏆 ${winnerDisplay} GAGNE !! BRAVO 🏆</span>`;
+      gameOver = true; disableBoard();
+      addReward(currentPlayer, winnerDisplay);
+      if(resetTimer) clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => { createBoard(); currentPlayer="X"; statusElement.textContent="Tour: X (nouvelle manche)"; }, 5000);
+      return;
+    }
+    currentPlayer = currentPlayer === "X" ? "O" : "X";
+    statusElement.textContent = "Tour: "+currentPlayer;
+    updateScoreDisplay();
+  }
+}
+
+/******** UTILS ********/
+function updateBoardUI() {
+  document.querySelectorAll(".cell").forEach(cell => {
+    const r = cell.dataset.row, c = cell.dataset.col;
+    cell.textContent = board[r]?.[c] || "";
+  });
+}
+function checkDirection(row,col,dr,dc){
+  let cells=[[+row,+col]];
+  for(let i=1;i<winLength;i++){ let r=+row+i*dr, c=+col+i*dc; if(r>=0&&r<size&&c>=0&&c<size&&board[r][c]===currentPlayer) cells.push([r,c]); else break; }
+  for(let i=1;i<winLength;i++){ let r=+row-i*dr, c=+col-i*dc; if(r>=0&&r<size&&c>=0&&c<size&&board[r][c]===currentPlayer) cells.push([r,c]); else break; }
+  return cells.length>=winLength?cells:null;
+}
+function checkWinner(row,col){
+  const dirs=[[1,0],[0,1],[1,1],[1,-1]];
+  for(let d of dirs){ let res=checkDirection(row,col,d[0],d[1]); if(res) return res; }
+  return null;
+}
+function highlightWin(cells){
+  document.querySelectorAll(".cell").forEach(cell=>{
+    cells.forEach(pos=>{ if(cell.dataset.row==pos[0] && cell.dataset.col==pos[1]) cell.classList.add("win"); });
+  });
+}
+function disableBoard(){
+  document.querySelectorAll(".cell").forEach(c=>{ c.onclick=null; c.style.cursor="not-allowed"; });
+}
+
+/******** INIT ********/
+if(myName) {
+  document.getElementById("loginModal").style.display = "none";
+  registerPlayer();
+  player1Name = myName; updateScoreDisplay();
+}
+document.getElementById("chatInput").addEventListener("keypress", e => { if(e.key === "Enter") sendChatMessage(); });
+</script>
+</body>
+</html>
